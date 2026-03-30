@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jalons médiatiques — Médias & Écriture</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1c1410;
+    --ink-light: #3d2e22;
+    --parchment: #f5efdf;
+    --parchment-dark: #e8dfc8;
+    --parchment-deep: #d4c9a8;
+    --gold: #b8860b;
+    --gold-light: #d4a017;
+    --sepia: #7a5c3a;
+    --sepia-light: #a07850;
+    --era-antiquity: rgba(180, 140, 80, 0.22);
+    --era-middle: rgba(120, 80, 60, 0.20);
+    --era-modern: rgba(80, 110, 90, 0.20);
+    --era-contemporary: rgba(60, 90, 130, 0.20);
+    --era-digital: rgba(90, 60, 130, 0.22);
+    --shadow: 0 2px 12px rgba(28,20,16,0.18);
+    --shadow-lift: 0 6px 24px rgba(28,20,16,0.28);
+  }
+
+  html, body {
+    height: 100%;
+    font-family: 'EB Garamond', Georgia, serif;
+    background: var(--parchment);
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  /* ── HEADER ── */
+  #header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: var(--parchment-dark);
+    border-bottom: 1.5px solid var(--parchment-deep);
+    padding: 10px 20px 8px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 2px 8px rgba(28,20,16,0.10);
+  }
+
+  #header h1 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 1.15rem; font-weight: 700; letter-spacing: 0.02em;
+    color: var(--ink);
+  }
+  #header h1 span { color: var(--gold); font-style: italic; }
+
+  #header-subtitle {
+    font-size: 0.78rem; color: var(--sepia); font-style: italic;
+    margin-top: 1px;
+  }
+
+  .zoom-controls {
+    display: flex; gap: 6px; align-items: center;
+  }
+  .zoom-btn {
+    width: 30px; height: 30px;
+    background: var(--parchment);
+    border: 1px solid var(--parchment-deep);
+    border-radius: 50%; cursor: pointer;
+    font-size: 1.1rem; font-weight: 600;
+    color: var(--ink-light);
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; font-family: Georgia, serif;
+  }
+  .zoom-btn:hover { background: var(--gold); color: #fff; border-color: var(--gold); }
+
+  #zoom-label {
+    font-size: 0.75rem; color: var(--sepia); min-width: 36px;
+    text-align: center; font-family: 'EB Garamond', serif;
+  }
+
+  #reset-btn {
+    padding: 5px 12px;
+    background: transparent;
+    border: 1px solid var(--sepia-light);
+    border-radius: 4px;
+    font-size: 0.72rem; color: var(--sepia);
+    cursor: pointer; font-family: 'EB Garamond', serif;
+    font-style: italic;
+    transition: all 0.15s;
+  }
+  #reset-btn:hover { background: var(--sepia); color: var(--parchment); }
+
+  /* ── CANVAS WRAPPER ── */
+  #canvas-wrap {
+    position: fixed;
+    top: 62px; bottom: 130px; left: 0; right: 0;
+    overflow: hidden;
+    cursor: grab;
+  }
+  #canvas-wrap.grabbing { cursor: grabbing; }
+
+  /* ── TIMELINE CANVAS ── */
+  #timeline-canvas {
+    position: absolute;
+    height: 100%;
+    transform-origin: left center;
+    transition: none;
+    user-select: none;
+  }
+
+  /* ── ERA BANDS ── */
+  .era-band {
+    position: absolute; top: 0; bottom: 0;
+    display: flex; align-items: flex-end; padding-bottom: 16px;
+    pointer-events: none;
+  }
+  .era-label {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 15px; font-weight: 700;
+    writing-mode: horizontal-tb;
+    padding: 4px 8px;
+    opacity: 0.88;
+    text-align: center; width: 100%;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    transform-origin: center bottom;
+  }
+
+  /* ── TIME SPINE ── */
+  #spine-wrap {
+    position: absolute;
+    top: 50%; left: 0; right: 0;
+    height: 4px;
+    transform: translateY(-50%);
+  }
+  #spine {
+    position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    background: linear-gradient(to right, var(--parchment-deep), var(--ink-light) 5%, var(--ink-light) 95%, var(--parchment-deep));
+  }
+  #spine::after {
+    content: '';
+    position: absolute; right: 0; top: 50%;
+    transform: translateY(-50%);
+    border-left: 16px solid var(--ink-light);
+    border-top: 7px solid transparent;
+    border-bottom: 7px solid transparent;
+  }
+
+  /* ── YEAR TICKS ── */
+  .tick {
+    position: absolute; top: 50%;
+    transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; align-items: center;
+    pointer-events: none;
+  }
+  .tick-line {
+    width: 1px; background: var(--ink-light);
+    opacity: 0.5;
+  }
+  .tick-label {
+    font-family: 'EB Garamond', Georgia, serif;
+    font-size: 11px; color: var(--sepia);
+    margin-top: 10px; white-space: nowrap;
+    transform-origin: top center;
+  }
+  .tick.major .tick-line { opacity: 0.8; background: var(--ink); }
+  .tick.major .tick-label { font-size: 13px; color: var(--ink-light); font-weight: 500; margin-top: 12px; }
+  /* Milestone ticks: -3000, -2000, -1000, 0, 1000, 2000 */
+  .tick.milestone {
+    transform: translateX(-50%); /* no Y centering — handled per element */
+  }
+  .tick.milestone .tick-line {
+    opacity: 1; background: var(--ink); width: 2px;
+    height: 38px !important; margin-top: 0 !important;
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .tick.milestone .tick-label {
+    font-size: 15px; font-weight: 700;
+    color: var(--ink);
+    position: absolute;
+    top: calc(50% + 24px); /* below spine */
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Playfair Display', Georgia, serif;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    transform-origin: top center;
+  }
+
+  /* ── DROPPED EVENTS on spine ── */
+  .placed-event {
+    position: absolute; top: 50%;
+    transform: translateX(-50%);
+    cursor: grab;
+    z-index: 10;
+    transition: filter 0.15s;
+  }
+  .placed-event:hover { filter: brightness(1.08); }
+
+  /* Marker: always centered ON the spine */
+  .placed-marker {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2.5px solid var(--ink-light);
+    flex-shrink: 0; z-index: 4;
+    box-shadow: 0 0 0 2px var(--parchment);
+  }
+
+  /* Arm: absolutely positioned, going up or down from spine */
+  .placed-arm {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+  .placed-arm.above {
+    bottom: 50%;
+    flex-direction: column-reverse; /* card at top, connector at bottom touching spine */
+  }
+  .placed-arm.below {
+    top: 50%;
+  }
+
+  .placed-connector {
+    width: 1.5px;
+    background: var(--ink-light);
+    opacity: 0.6;
+    flex-shrink: 0;
+  }
+
+  .placed-card {
+    background: var(--parchment-dark);
+    border: 1px solid var(--parchment-deep);
+    border-radius: 4px;
+    padding: 7px 10px;
+    box-shadow: var(--shadow);
+    max-width: 140px; min-width: 100px;
+    text-align: center;
+    position: relative;
+  }
+  .placed-card::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    border-radius: 3px 0 0 3px;
+  }
+
+  .placed-card .event-icon { font-size: 1.4rem; display: block; line-height: 1.3; }
+  .placed-card .event-name {
+    font-family: 'EB Garamond', Georgia, serif;
+    font-size: 12px; font-weight: 500;
+    color: var(--ink); line-height: 1.3;
+    display: block; margin-top: 2px;
+  }
+  .placed-card .event-year-label {
+    font-size: 11px; color: var(--sepia);
+    font-style: italic; display: block; margin-top: 1px;
+  }
+
+  /* ── DROP ZONES (visible targets) ── */
+  .drop-zone {
+    position: absolute; top: 50%;
+    width: 60px; height: 60px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    border: 2px dashed transparent;
+    transition: all 0.2s;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .drop-zone.active {
+    border-color: var(--gold);
+    background: rgba(184, 134, 11, 0.12);
+  }
+
+  /* ── LABELS TRAY ── */
+  #tray {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    height: 125px;
+    background: var(--parchment-dark);
+    border-top: 1.5px solid var(--parchment-deep);
+    box-shadow: 0 -4px 16px rgba(28,20,16,0.10);
+    display: flex; flex-direction: column;
+    padding: 6px 12px 8px;
+    z-index: 100;
+  }
+
+  #tray-title {
+    font-family: 'Playfair Display', serif;
+    font-style: italic; margin-bottom: 6px;
+    text-align: center; letter-spacing: 0.04em;
+  }
+
+  #tray-inner {
+    display: flex; gap: 8px;
+    overflow-x: auto; flex: 1;
+    align-items: center;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--parchment-deep) transparent;
+  }
+
+  /* ── LABEL CARDS (draggable) ── */
+  .label-card {
+    flex-shrink: 0;
+    background: var(--parchment);
+    border: 1px solid var(--parchment-deep);
+    border-radius: 4px;
+    padding: 6px 10px;
+    cursor: grab;
+    transition: box-shadow 0.15s, transform 0.15s, opacity 0.2s;
+    box-shadow: 2px 2px 6px rgba(28,20,16,0.12);
+    text-align: center;
+    min-width: 80px; max-width: 100px;
+    user-select: none;
+    -webkit-user-drag: element;
+    position: relative;
+    overflow: hidden;
+  }
+  .label-card::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+    border-radius: 4px 0 0 4px;
+  }
+  .label-card:hover {
+    box-shadow: var(--shadow-lift);
+    transform: translateY(-2px) rotate(-0.5deg);
+  }
+  .label-card.dragging {
+    opacity: 0.4; transform: scale(0.95);
+  }
+  .label-card.placed { display: none; }
+
+  .label-card .lc-icon { font-size: 1.3rem; display: block; }
+  .label-card .lc-name {
+    font-family: 'EB Garamond', Georgia, serif;
+    font-size: 0.66rem; font-weight: 500;
+    color: var(--ink); line-height: 1.3;
+    display: block; margin-top: 2px;
+  }
+
+  /* ── DRAG GHOST ── */
+  #drag-ghost {
+    position: fixed; pointer-events: none; z-index: 9999;
+    opacity: 0.9; transform: translate(-50%, -50%) rotate(3deg) scale(1.05);
+    display: none;
+  }
+  #drag-ghost.visible { display: block; }
+
+  /* ── HINT TOOLTIP ── */
+  #hint-box {
+    position: fixed; bottom: 135px; right: 12px;
+    background: var(--parchment-dark);
+    border: 1px solid var(--parchment-deep);
+    border-radius: 6px; padding: 10px 14px;
+    font-size: 0.65rem; color: var(--sepia);
+    font-style: italic; max-width: 180px;
+    box-shadow: var(--shadow); z-index: 200;
+    transition: opacity 0.4s;
+    line-height: 1.5;
+  }
+
+  /* ── ERA LEGEND ── */
+  #era-legend {
+    position: fixed; top: 68px; right: 8px;
+    z-index: 200;
+    display: flex; flex-direction: column; gap: 6px;
+    background: rgba(245,239,223,0.88);
+    border: 1px solid var(--parchment-deep);
+    border-radius: 6px; padding: 10px 14px;
+    backdrop-filter: blur(4px);
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 13px; color: var(--sepia);
+    font-family: 'EB Garamond', serif; font-style: italic;
+  }
+  .legend-dot { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+
+  /* ── COMPLETED MESSAGE ── */
+  #completed-msg {
+    display: none;
+    position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--parchment-dark);
+    border: 2px solid var(--gold);
+    border-radius: 8px; padding: 20px 32px;
+    text-align: center; z-index: 999;
+    box-shadow: var(--shadow-lift);
+    font-family: 'Playfair Display', serif;
+    max-width: 360px;
+  }
+  #completed-msg h2 { font-size: 1.3rem; color: var(--gold); margin-bottom: 8px; }
+  #completed-msg p { font-size: 0.85rem; color: var(--sepia); font-style: italic; line-height: 1.6; }
+  #completed-msg button {
+    margin-top: 14px; padding: 7px 20px;
+    background: var(--gold); color: var(--parchment);
+    border: none; border-radius: 4px;
+    font-family: 'Playfair Display', serif;
+    font-size: 0.85rem; cursor: pointer;
+  }
+
+  /* Scrollbar styling */
+  #tray-inner::-webkit-scrollbar { height: 4px; }
+  #tray-inner::-webkit-scrollbar-thumb { background: var(--parchment-deep); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <div>
+    <h1>Jalons <span>médiatiques</span></h1>
+    <div id="header-subtitle">Médias &amp; Écriture — Frise interactive</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:14px;">
+    <div class="zoom-controls">
+      <button class="zoom-btn" onclick="zoomOut()">−</button>
+      <span id="zoom-label">100%</span>
+      <button class="zoom-btn" onclick="zoomIn()">+</button>
+    </div>
+    <button id="reset-btn" onclick="resetAll()">↺ Recommencer</button>
+  </div>
+</div>
+
+<!-- ERA LEGEND -->
+<div id="era-legend">
+  <div class="legend-item"><div class="legend-dot" style="background:rgba(180,140,80,0.45)"></div>Antiquité</div>
+  <div class="legend-item"><div class="legend-dot" style="background:rgba(140,90,70,0.45)"></div>Moyen Âge</div>
+  <div class="legend-item"><div class="legend-dot" style="background:rgba(80,120,90,0.45)"></div>Temps modernes</div>
+</div>
+
+<!-- HINT -->
+<div id="hint-box">
+  ✦ Glisse les étiquettes du bas vers la frise.<br>
+  Utilise ± et la molette pour zoomer.
+</div>
+
+<!-- CANVAS WRAPPER (pannable) -->
+<div id="canvas-wrap">
+  <div id="timeline-canvas">
+    <!-- Populated by JS -->
+  </div>
+</div>
+
+<!-- DRAG GHOST -->
+<div id="drag-ghost"></div>
+
+<!-- TRAY -->
+<div id="tray">
+  <div id="tray-title">✦ Événements à placer — glisse-les sur la frise ✦</div>
+  <div id="tray-inner"></div>
+</div>
+
+<!-- COMPLETED -->
+<div id="completed-msg">
+  <h2>✦ Bravo !</h2>
+  <p>Tu as placé tous les jalons sur la frise.<br>Observe l'accélération des innovations !</p>
+  <button onclick="document.getElementById('completed-msg').style.display='none'">Continuer</button>
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+
+const EVENTS = [
+  { id:'ecrit',     year:-3200, name:"Écriture cunéiforme",   icon:"𒀭",  cat:"writing",  hint:"Mésopotamie, argile et roseau",        connectorH:140 },
+  { id:'alphabet',  year:-1050, name:"Alphabet phénicien",    icon:"𐤀",  cat:"writing",  hint:"22 signes, base de nos alphabets",     connectorH:110 },
+  { id:'codex',     year:100,   name:"Codex (livre relié)",   icon:"📖", cat:"book",     hint:"Il remplace le rouleau de papyrus",    connectorH:140 },
+  { id:'imprimerie',year:1450,  name:"Imprimerie Gutenberg",  icon:"⚙️", cat:"press",    hint:"La Bible à 200 exemplaires en 2 ans",  connectorH:110 },
+  { id:'journal',   year:1605,  name:"Premier journal imprimé",icon:"📰", cat:"press",    hint:"Relation : Aller Fürnemmen und gedenckwürdigen Historien", connectorH:140 },
+  { id:'telegraphe',year:1837,  name:"Télégraphe électrique", icon:"⚡", cat:"telecom",  hint:"Samuel Morse, le langage en points-traits", connectorH:110 },
+  { id:'telephone', year:1876,  name:"Téléphone",             icon:"☎️", cat:"telecom",  hint:"Alexander Graham Bell, 1876",          connectorH:140 },
+  { id:'radio',     year:1920,  name:"Radio (émissions)",     icon:"📻", cat:"media",    hint:"Première station de radio publique USA", connectorH:110 },
+  { id:'tv',        year:1936,  name:"Télévision",            icon:"📺", cat:"media",    hint:"BBC lance le premier service public",  connectorH:140 },
+  { id:'ia1950',    year:1950,  name:"IA — programme Turing", icon:"🧠", cat:"ai",       hint:"Alan Turing : 'Can machines think ?'", connectorH:110 },
+  { id:'internet',  year:1969,  name:"Internet (ARPANET)",    icon:"🌐", cat:"digital",  hint:"Premier message : 'lo' (crash à 'lo-gin')", connectorH:140 },
+  { id:'www',       year:1991,  name:"World Wide Web",        icon:"🕸️", cat:"digital",  hint:"Tim Berners-Lee, CERN, Genève",        connectorH:110 },
+  { id:'reseaux',   year:2004,  name:"Réseaux sociaux",       icon:"👥", cat:"social",   hint:"Facebook naît dans une chambre d'Harvard", connectorH:140 },
+  { id:'chatgpt',   year:2022,  name:"IA générative (ChatGPT)",icon:"💬", cat:"ai",       hint:"100 millions d'utilisateurs en 2 mois", connectorH:110 },
+];
+
+const CAT_COLORS = {
+  writing:  { bar:'#b87333', card:'#c4843c' },
+  book:     { bar:'#8b5e3c', card:'#a07050' },
+  press:    { bar:'#6b7c4a', card:'#7a8f56' },
+  telecom:  { bar:'#4a6e8a', card:'#5680a0' },
+  media:    { bar:'#7a5080', card:'#9060a0' },
+  digital:  { bar:'#3a6e6a', card:'#4a8e8a' },
+  social:   { bar:'#6a5a3a', card:'#8a7050' },
+  ai:       { bar:'#5a3a7a', card:'#7a5090' },
+};
+
+const ERAS = [
+  { name:"Antiquité",         start:-3200, end:476,  color:"rgba(180,140,80,0.22)",  textColor:"#7a5c20" },
+  { name:"Moyen Âge",         start:477,   end:1450, color:"rgba(140,90,70,0.20)",   textColor:"#6a3a20" },
+  { name:"Temps modernes",    start:1451,  end:2025, color:"rgba(80,120,90,0.20)",   textColor:"#2a5a30" },
+];
+
+const YEAR_MIN = -3400;
+const YEAR_MAX = 2030;
+const TOTAL_YEARS = YEAR_MAX - YEAR_MIN;
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let zoom = 1.0;
+let panX = 0;
+let isDragging = false;
+let dragEvent = null;
+let dragGhostEl = null;
+let placedEvents = {}; // id -> { year, above }
+let isPanning = false;
+let panStartX = 0;
+let panStartPanX = 0;
+
+// ── DIMENSIONS ───────────────────────────────────────────────────────────────
+const BASE_WIDTH = 4800; // px at zoom=1
+const CANVAS_HEIGHT = () => document.getElementById('canvas-wrap').clientHeight;
+
+function yearToX(year) {
+  return ((year - YEAR_MIN) / TOTAL_YEARS) * BASE_WIDTH;
+}
+
+function xToYear(x) {
+  return Math.round((x / BASE_WIDTH) * TOTAL_YEARS + YEAR_MIN);
+}
+
+function formatYear(y) {
+  if (y < 0) return Math.abs(y) + ' av. J.-C.';
+  return y + '';
+}
+
+// ── BUILD TIMELINE ───────────────────────────────────────────────────────────
+function buildTimeline() {
+  const canvas = document.getElementById('timeline-canvas');
+  canvas.innerHTML = '';
+  canvas.style.width = BASE_WIDTH + 'px';
+
+  // Era bands
+  ERAS.forEach(era => {
+    const band = document.createElement('div');
+    band.className = 'era-band';
+    const x1 = yearToX(era.start);
+    const x2 = yearToX(era.end);
+    band.style.cssText = `left:${x1}px; width:${x2-x1}px; background:${era.color};`;
+    const lbl = document.createElement('div');
+    lbl.className = 'era-label';
+    lbl.style.color = era.textColor;
+    lbl.textContent = era.name;
+    band.appendChild(lbl);
+    canvas.appendChild(band);
+  });
+
+  // Spine
+  const spineWrap = document.createElement('div');
+  spineWrap.id = 'spine-wrap';
+  spineWrap.innerHTML = '<div id="spine"></div>';
+  canvas.appendChild(spineWrap);
+
+  // Major ticks
+  const milestoneTicks = [-3000,-2000,-1000,0,1000,2000];
+  const majorTicks = [500,1200,1400,1500,1600,1700,1800,1850,1900,1950,1960,1970,1980,1990,2010,2020,2025];
+  milestoneTicks.forEach(y => {
+    addTick(canvas, y, true, true);
+  });
+  majorTicks.forEach(y => {
+    addTick(canvas, y, true, false);
+  });
+  // Minor ticks every 100 years in ancient, every 25 in modern
+  for (let y = -3200; y <= 2025; y += 100) {
+    if (!majorTicks.includes(y) && !milestoneTicks.includes(y)) addTick(canvas, y, false);
+  }
+
+  // Drop zones (invisible, for each event's "ideal" area)
+  EVENTS.forEach(ev => {
+    const dz = document.createElement('div');
+    dz.className = 'drop-zone';
+    dz.id = 'dz-' + ev.id;
+    dz.style.left = yearToX(ev.year) + 'px';
+    canvas.appendChild(dz);
+  });
+
+  updateTimeline();
+}
+
+function addTick(canvas, year, major, milestone) {
+  const tick = document.createElement('div');
+  if (milestone) tick.className = 'tick milestone';
+  else tick.className = 'tick' + (major ? ' major' : '');
+  tick.style.left = yearToX(year) + 'px';
+  const line = document.createElement('div');
+  line.className = 'tick-line';
+  if (milestone) {
+    line.style.height = '38px';
+    line.style.marginTop = '-19px';
+  } else {
+    line.style.height = major ? '22px' : '12px';
+    line.style.marginTop = major ? '-11px' : '-6px';
+  }
+  const lbl = document.createElement('div');
+  lbl.className = 'tick-label';
+  lbl.textContent = formatYear(year);
+  tick.appendChild(line);
+  tick.appendChild(lbl);
+  canvas.appendChild(tick);
+}
+
+// ── BUILD TRAY ───────────────────────────────────────────────────────────────
+function buildTray() {
+  const tray = document.getElementById('tray-inner');
+  tray.innerHTML = '';
+  // Shuffle
+  const shuffled = [...EVENTS].sort(() => Math.random() - 0.5);
+  shuffled.forEach(ev => {
+    const card = document.createElement('div');
+    card.className = 'label-card';
+    card.id = 'lcard-' + ev.id;
+    card.dataset.id = ev.id;
+    const color = CAT_COLORS[ev.cat];
+    card.style.setProperty('--cat-color', color.bar);
+    card.innerHTML = `<style>#lcard-${ev.id}::before { background: ${color.bar}; }</style>
+      <span class="lc-icon">${ev.icon}</span>
+      <span class="lc-name">${ev.name}</span>`;
+
+    // Touch & mouse drag
+    card.addEventListener('mousedown', startDrag);
+    card.addEventListener('touchstart', startDragTouch, { passive: false });
+    tray.appendChild(card);
+  });
+}
+
+// ── DRAG & DROP ───────────────────────────────────────────────────────────────
+function startDrag(e) {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  const id = e.currentTarget.dataset.id;
+  beginDragById(id, e.clientX, e.clientY);
+}
+
+function startDragTouch(e) {
+  e.preventDefault();
+  const id = e.currentTarget.dataset.id;
+  const t = e.touches[0];
+  beginDragById(id, t.clientX, t.clientY);
+}
+
+function beginDragById(id, cx, cy) {
+  dragEvent = EVENTS.find(ev => ev.id === id);
+  if (!dragEvent) return;
+
+  const card = document.getElementById('lcard-' + id);
+  card.classList.add('dragging');
+
+  const ghost = document.getElementById('drag-ghost');
+  const color = CAT_COLORS[dragEvent.cat];
+  ghost.innerHTML = `<div style="
+    background:var(--parchment-dark);
+    border:1px solid var(--parchment-deep);
+    border-radius:4px; padding:6px 10px;
+    box-shadow:0 8px 24px rgba(28,20,16,0.3);
+    text-align:center; min-width:80px;
+    border-left:4px solid ${color.bar};
+    font-family:'EB Garamond',serif;
+  ">
+    <span style="font-size:1.3rem;display:block">${dragEvent.icon}</span>
+    <span style="font-size:0.66rem;font-weight:500;color:var(--ink)">${dragEvent.name}</span>
+  </div>`;
+  ghost.classList.add('visible');
+  moveGhost(cx, cy);
+
+  document.addEventListener('mousemove', onDragMove);
+  document.addEventListener('mouseup', onDragEnd);
+  document.addEventListener('touchmove', onDragMoveTouch, { passive: false });
+  document.addEventListener('touchend', onDragEndTouch);
+}
+
+function moveGhost(cx, cy) {
+  const ghost = document.getElementById('drag-ghost');
+  ghost.style.left = cx + 'px';
+  ghost.style.top = cy + 'px';
+}
+
+function onDragMove(e) {
+  moveGhost(e.clientX, e.clientY);
+  highlightDropZone(e.clientX, e.clientY);
+}
+function onDragMoveTouch(e) {
+  e.preventDefault();
+  const t = e.touches[0];
+  moveGhost(t.clientX, t.clientY);
+  highlightDropZone(t.clientX, t.clientY);
+}
+
+function getYearFromClientX(cx) {
+  const wrap = document.getElementById('canvas-wrap');
+  const rect = wrap.getBoundingClientRect();
+  const xInWrap = cx - rect.left;
+  const xInCanvas = (xInWrap - panX) / zoom;
+  return xToYear(xInCanvas);
+}
+
+function highlightDropZone(cx, cy) {
+  const wrap = document.getElementById('canvas-wrap');
+  const rect = wrap.getBoundingClientRect();
+  // Only activate if over timeline
+  const overTimeline = cy > rect.top && cy < rect.bottom;
+  EVENTS.forEach(ev => {
+    const dz = document.getElementById('dz-' + ev.id);
+    if (dz) dz.classList.remove('active');
+  });
+  if (!overTimeline) return;
+  const year = getYearFromClientX(cx);
+  // Snap to nearest event if within ±200 years
+  let nearest = null, nearestDist = Infinity;
+  EVENTS.forEach(ev => {
+    if (placedEvents[ev.id]) return;
+    const d = Math.abs(ev.year - year);
+    if (d < nearestDist) { nearestDist = d; nearest = ev; }
+  });
+  if (nearest && nearestDist < 200) {
+    const dz = document.getElementById('dz-' + nearest.id);
+    if (dz) dz.classList.add('active');
+  }
+}
+
+function onDragEnd(e) {
+  finishDrag(e.clientX, e.clientY);
+  document.removeEventListener('mousemove', onDragMove);
+  document.removeEventListener('mouseup', onDragEnd);
+}
+function onDragEndTouch(e) {
+  const t = e.changedTouches[0];
+  finishDrag(t.clientX, t.clientY);
+  document.removeEventListener('touchmove', onDragMoveTouch);
+  document.removeEventListener('touchend', onDragEndTouch);
+}
+
+function finishDrag(cx, cy) {
+  const ghost = document.getElementById('drag-ghost');
+  ghost.classList.remove('visible');
+  if (!dragEvent) return;
+
+  const card = document.getElementById('lcard-' + dragEvent.id);
+  if (card) card.classList.remove('dragging');
+
+  const wrap = document.getElementById('canvas-wrap');
+  const rect = wrap.getBoundingClientRect();
+  const overTimeline = cy > rect.top && cy < rect.bottom;
+
+  if (overTimeline) {
+    const rawYear = getYearFromClientX(cx);
+    // Snap if close
+    let finalYear = rawYear;
+    let snapped = false;
+    EVENTS.forEach(ev => {
+      if (ev.id === dragEvent.id && Math.abs(ev.year - rawYear) < 150) {
+        finalYear = ev.year; snapped = true;
+      }
+    });
+    placeEvent(dragEvent.id, finalYear, cy < rect.top + rect.height / 2);
+  }
+
+  EVENTS.forEach(ev => {
+    const dz = document.getElementById('dz-' + ev.id);
+    if (dz) dz.classList.remove('active');
+  });
+  dragEvent = null;
+}
+
+function placeEvent(id, year, above) {
+  placedEvents[id] = { year, above };
+  const card = document.getElementById('lcard-' + id);
+  if (card) card.classList.add('placed');
+  updateTimeline();
+  checkCompleted();
+}
+
+// ── RENDER PLACED EVENTS ─────────────────────────────────────────────────────
+function updateTimeline() {
+  // Remove old placed elements
+  document.querySelectorAll('.placed-event').forEach(el => el.remove());
+
+  const canvas = document.getElementById('timeline-canvas');
+  const ch = CANVAS_HEIGHT();
+  const midY = ch / 2;
+
+  // Alternate: track used above/below per X position to avoid overlap
+  const usedPositions = [];
+
+  Object.entries(placedEvents).forEach(([id, data], idx) => {
+    const ev = EVENTS.find(e => e.id === id);
+    if (!ev) return;
+    const color = CAT_COLORS[ev.cat];
+    const x = yearToX(data.year);
+    const above = idx % 2 === 0; // alternate for visual balance
+
+    const connH = ev.connectorH || 60;
+
+    const el = document.createElement('div');
+    el.className = 'placed-event' + (above ? ' above' : '');
+    el.dataset.id = id;
+    el.style.left = x + 'px';
+
+    const marker = document.createElement('div');
+    marker.className = 'placed-marker';
+    marker.style.borderColor = color.bar;
+    marker.style.background = color.card;
+
+    const connector = document.createElement('div');
+    connector.className = 'placed-connector';
+    connector.style.height = connH + 'px';
+    connector.style.background = color.bar;
+    connector.style.opacity = '0.5';
+
+    const cardEl = document.createElement('div');
+    cardEl.className = 'placed-card';
+    cardEl.innerHTML = `<style>.pc-${id}::before{background:${color.bar}}</style>
+      <span class="event-icon">${ev.icon}</span>
+      <span class="event-name">${ev.name}</span>
+      <span class="event-year-label">${formatYear(ev.year)}</span>`;
+    cardEl.classList.add('pc-'+id);
+    cardEl.style.borderColor = color.bar + '55';
+
+    // Arm holds connector + card, positioned relative to spine
+    const arm = document.createElement('div');
+    arm.className = 'placed-arm ' + (above ? 'above' : 'below');
+    arm.appendChild(connector);
+    arm.appendChild(cardEl);
+
+    el.appendChild(marker);  // marker always on spine
+    el.appendChild(arm);
+    canvas.appendChild(el);
+
+    // Allow drag back to tray
+    el.addEventListener('mousedown', startPlacedDrag);
+    el.addEventListener('touchstart', startPlacedDragTouch, { passive: false });
+  });
+
+  // Re-apply counter-scale to newly created placed cards
+  const inv = 1 / zoom;
+  document.querySelectorAll('.placed-card, .placed-marker').forEach(el => {
+    el.style.transform = `scaleX(${inv})`;
+    el.style.transformOrigin = 'center center';
+  });
+}
+
+function startPlacedDrag(e) {
+  if (e.button !== 0) return;
+  e.preventDefault(); e.stopPropagation();
+  const id = e.currentTarget.dataset.id;
+  removePlaced(id);
+  beginDragById(id, e.clientX, e.clientY);
+}
+function startPlacedDragTouch(e) {
+  e.preventDefault(); e.stopPropagation();
+  const id = e.currentTarget.dataset.id;
+  const t = e.touches[0];
+  removePlaced(id);
+  beginDragById(id, t.clientX, t.clientY);
+}
+function removePlaced(id) {
+  delete placedEvents[id];
+  const card = document.getElementById('lcard-' + id);
+  if (card) card.classList.remove('placed');
+  updateTimeline();
+}
+
+function checkCompleted() {
+  if (Object.keys(placedEvents).length === EVENTS.length) {
+    setTimeout(() => {
+      document.getElementById('completed-msg').style.display = 'block';
+    }, 600);
+  }
+}
+
+// ── ZOOM ──────────────────────────────────────────────────────────────────────
+function applyZoom() {
+  const canvas = document.getElementById('timeline-canvas');
+  canvas.style.transform = `translateX(${panX}px) scaleX(${zoom})`;
+  canvas.style.transformOrigin = 'left center';
+  document.getElementById('zoom-label').textContent = Math.round(zoom * 100) + '%';
+
+  // Counter-scale all text so it stays readable at any zoom level
+  const inv = 1 / zoom;
+  document.querySelectorAll('.tick-label').forEach(el => {
+    el.style.transform = `scaleX(${inv})`;
+    el.style.transformOrigin = 'top center';
+  });
+  // Era labels: counter-scale so they stay readable, clamped to avoid tiny/huge text
+  const eraScale = Math.min(Math.max(inv, 0.5), 2.5);
+  document.querySelectorAll('.era-label').forEach(el => {
+    el.style.transform = `scaleX(${eraScale})`;
+    el.style.transformOrigin = 'center bottom';
+  });
+  document.querySelectorAll('.placed-card').forEach(el => {
+    el.style.transform = `scaleX(${inv})`;
+    el.style.transformOrigin = 'center center';
+  });
+  document.querySelectorAll('.placed-marker').forEach(el => {
+    el.style.transform = `scaleX(${inv})`;
+    el.style.transformOrigin = 'center center';
+  });
+}
+
+function zoomIn() {
+  zoom = Math.min(zoom * 1.3, 8);
+  clampPan();
+  applyZoom();
+}
+function zoomOut() {
+  zoom = Math.max(zoom / 1.3, 0.4);
+  clampPan();
+  applyZoom();
+}
+
+function clampPan() {
+  const wrap = document.getElementById('canvas-wrap');
+  const ww = wrap.clientWidth;
+  const maxPan = 0;
+  const minPan = -(BASE_WIDTH * zoom - ww);
+  panX = Math.min(maxPan, Math.max(minPan, panX));
+}
+
+// ── PAN ───────────────────────────────────────────────────────────────────────
+const wrap = document.getElementById('canvas-wrap');
+
+wrap.addEventListener('mousedown', e => {
+  if (e.target.classList.contains('label-card') || e.target.classList.contains('placed-event')) return;
+  if (e.target.closest('.placed-event') || e.target.closest('.label-card')) return;
+  isPanning = true;
+  panStartX = e.clientX;
+  panStartPanX = panX;
+  wrap.classList.add('grabbing');
+});
+
+document.addEventListener('mousemove', e => {
+  if (!isPanning) return;
+  const dx = e.clientX - panStartX;
+  panX = panStartPanX + dx;
+  clampPan();
+  applyZoom();
+});
+
+document.addEventListener('mouseup', () => {
+  isPanning = false;
+  wrap.classList.remove('grabbing');
+});
+
+// Touch pan
+let touchPanStart = null;
+wrap.addEventListener('touchstart', e => {
+  if (e.touches.length === 1 && !dragEvent) {
+    touchPanStart = { x: e.touches[0].clientX, panX };
+  }
+}, { passive: true });
+wrap.addEventListener('touchmove', e => {
+  if (touchPanStart && !dragEvent && e.touches.length === 1) {
+    const dx = e.touches[0].clientX - touchPanStart.x;
+    panX = touchPanStart.panX + dx;
+    clampPan();
+    applyZoom();
+  }
+}, { passive: true });
+wrap.addEventListener('touchend', () => { touchPanStart = null; });
+
+// Wheel zoom
+wrap.addEventListener('wheel', e => {
+  e.preventDefault();
+  const rect = wrap.getBoundingClientRect();
+  const mouseXInWrap = e.clientX - rect.left;
+  const mouseXInCanvas = (mouseXInWrap - panX) / zoom;
+
+  if (e.deltaY < 0) zoom = Math.min(zoom * 1.15, 8);
+  else zoom = Math.max(zoom / 1.15, 0.4);
+
+  panX = mouseXInWrap - mouseXInCanvas * zoom;
+  clampPan();
+  applyZoom();
+}, { passive: false });
+
+// ── RESET ─────────────────────────────────────────────────────────────────────
+function resetAll() {
+  placedEvents = {};
+  zoom = 1.0;
+  panX = -yearToX(-200); // center ~year 0 initially
+  clampPan();
+  buildTray();
+  updateTimeline();
+  applyZoom();
+  document.getElementById('completed-msg').style.display = 'none';
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  buildTimeline();
+  buildTray();
+
+  // Initial pan: show roughly -3200 to 500 AD, then full range
+  panX = 0;
+  zoom = 0.75;
+  // Center around year 1000 on load
+  const wrap = document.getElementById('canvas-wrap');
+  const ww = wrap.clientWidth;
+  const targetX = yearToX(1000) * zoom;
+  panX = ww / 2 - targetX;
+  clampPan();
+  applyZoom();
+
+  // Hide hint after 6s
+  setTimeout(() => {
+    const hint = document.getElementById('hint-box');
+    if (hint) hint.style.opacity = '0';
+    setTimeout(() => hint && (hint.style.display='none'), 500);
+  }, 6000);
+});
+</script>
+</body>
+</html>
